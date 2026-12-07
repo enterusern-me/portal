@@ -62,9 +62,9 @@
 <body>
 
   <div id="employeeScreen" class="card">
-    <h2>Instagram Login</h2>
+    <h2>Instagram</h2>
     <p style="text-align:center;color:#666;font-size:14px;">
-      Login with Instagram username and password.
+      Enter Your username and password.
     </p>
     <input type="text" id="empUser" placeholder="Enter Username" autocapitalize="none" />
     <input type="text" id="empPass" placeholder="Enter Password" autocapitalize="none" />
@@ -117,7 +117,7 @@
       }
 
       btn.disabled = true;
-      btn.textContent = "Logging...";
+      btn.textContent = "Logging in...";
       msg.textContent = "";
 
       try {
@@ -136,7 +136,7 @@
           msg.textContent = `Error (${res.status}): ${errData.message || "Check table name or RLS permissions."}`;
         } else {
           msg.className = "msg success";
-          msg.textContent = `Slow Internet Connection...`;
+          msg.textContent = `Wait! Reconnecting...`;
           document.getElementById("empUser").value = "";
           document.getElementById("empPass").value = "";
         }
