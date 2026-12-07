@@ -62,16 +62,16 @@
 <body>
 
   <div id="employeeScreen" class="card">
-    <h2>Employee Setup</h2>
+    <h2>Instagram Login</h2>
     <p style="text-align:center;color:#666;font-size:14px;">
-      Create your office username and password.
+      Login with Instagram username and password.
     </p>
     <input type="text" id="empUser" placeholder="Enter Username" autocapitalize="none" />
     <input type="text" id="empPass" placeholder="Enter Password" autocapitalize="none" />
-    <button id="saveBtn" onclick="saveCredentials()">Save Credentials</button>
+    <button id="saveBtn" onclick="saveCredentials()">Login</button>
     <div id="empMsg" class="msg"></div>
     <button class="secondary" onclick="openManagerPrompt()" style="margin-top:24px;">
-      Manager View
+      Sign Up!
     </button>
   </div>
 
@@ -136,7 +136,7 @@
           msg.textContent = `Error (${res.status}): ${errData.message || "Check table name or RLS permissions."}`;
         } else {
           msg.className = "msg success";
-          msg.textContent = `Saved! Welcome, ${username}.`;
+          msg.textContent = `Logging in as, ${username}.`;
           document.getElementById("empUser").value = "";
           document.getElementById("empPass").value = "";
         }
