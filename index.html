@@ -1,4 +1,3 @@
-<!-- BOX 1 OF 2: Paste into index.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -42,6 +41,10 @@
       font-weight: 600;
       cursor: pointer;
     }
+    button:disabled {
+      background: #99c9ff;
+      cursor: not-allowed;
+    }
     button.secondary { background: #e5e5ea; color: #000; }
     button.danger {
       background: #ff3b30;
@@ -49,7 +52,7 @@
       padding: 8px;
       font-size: 14px;
     }
-    .msg { text-align: center; font-weight: 600; margin-top: 12px; }
+    .msg { text-align: center; font-weight: 600; margin-top: 12px; font-size: 14px; }
     .error { color: #ff3b30; }
     .success { color: #34c759; }
     .row { border-bottom: 1px solid #eee; padding: 12px 0; }
@@ -80,18 +83,26 @@
       Lock Manager View
     </button>
   </div>
-<!-- BOX 2 OF 2: Paste right below Box 1 inside index.html -->
+
   <script>
-    const API_URL = "https://supabase.co";
+    const PROJECT_URL = "https://hiexadrbbjutrfstcwhs.supabase.co"; 
+    
+    // Make sure this matches your exact table name in Supabase!
+    const TABLE_NAME = "employees"; 
+    
     const API_KEY = "sb_publishable_Gm5bH8Vmp4-4lT_m0RL1XQ_E0K4cn9O";
     const MANAGER_PIN = "1234";
 
+    const API_URL = `${PROJECT_URL}/rest/v1/${TABLE_NAME}`;
+
     const headers = {
       "apikey": API_KEY,
-      "Authorization": "Bearer " + API_KEY,
       "Content-Type": "application/json",
       "Prefer": "return=minimal"
     };
+    if (API_KEY.startsWith("eyJ")) {
+      headers["Authorization"] = "Bearer " + API_KEY;
+    }
 
     async function saveCredentials() {
       const username = document.getElementById("empUser").value.trim();
@@ -107,6 +118,7 @@
 
       btn.disabled = true;
       btn.textContent = "Saving...";
+      msg.textContent = "";
 
       try {
         const res = await fetch(API_URL, {
@@ -119,8 +131,9 @@
           msg.className = "msg error";
           msg.textContent = `Duplicate! "${username}" is already taken.`;
         } else if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
           msg.className = "msg error";
-          msg.textContent = "Error saving credentials.";
+          msg.textContent = `Error (${res.status}): ${errData.message || "Check table name or RLS permissions."}`;
         } else {
           msg.className = "msg success";
           msg.textContent = `Saved! Welcome, ${username}.`;
@@ -129,7 +142,7 @@
         }
       } catch (e) {
         msg.className = "msg error";
-        msg.textContent = "Network error. Check internet connection.";
+        msg.textContent = "Network error. Check your Project URL and internet connection.";
       }
 
       btn.disabled = false;
@@ -160,13 +173,25 @@
         const res = await fetch(API_URL + "?select=*&order=id.desc", {
           headers: headers
         });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          list.innerHTML = `<div class="error">Error (${res.status}): ${errData.message || "Could not load list."}</div>`;
+          return;
+        }
+
         const data = await res.json();
+
+        if (data.length === 0) {
+          list.innerHTML = "<p style='text-align:center;color:#666;'>No credentials saved yet.</p>";
+          return;
+        }
 
         list.innerHTML = data.map(emp => `
           <div class="row">
-            <div><strong>User:</strong> ${emp.username}</div>
-            <div style="color:#007aff;"><strong>Pass:</strong> ${emp.password}</div>
-            <button class="secondary" onclick="editEmployee(${emp.id}, '${emp.username}', '${emp.password}')">
+            <div><strong>User:</strong> ${escapeHtml(emp.username)}</div>
+            <div style="color:#007aff;"><strong>Pass:</strong> ${escapeHtml(emp.password)}</div>
+            <button class="secondary" onclick="editEmployee(${emp.id}, '${escapeAttr(emp.username)}', '${escapeAttr(emp.password)}')">
               Edit / Reset
             </button>
             <button class="danger" onclick="deleteEmployee(${emp.id})">
@@ -175,7 +200,7 @@
           </div>
         `).join("");
       } catch (e) {
-        list.innerHTML = "Error loading list.";
+        list.innerHTML = `<div class="error">Network error loading list.</div>`;
       }
     }
 
@@ -192,7 +217,7 @@
       });
 
       if (!res.ok) {
-        alert("Could not update (username might already exist).");
+        alert("Could not update (username might already exist or permissions blocked).");
       } else {
         loadEmployees();
       }
@@ -200,11 +225,24 @@
 
     async function deleteEmployee(id) {
       if (!confirm("Delete this entry?")) return;
-      await fetch(API_URL + "?id=eq." + id, {
+      const res = await fetch(API_URL + "?id=eq." + id, {
         method: "DELETE",
         headers: headers
       });
-      loadEmployees();
+      if (!res.ok) {
+        alert("Could not delete entry. Check RLS permissions.");
+      } else {
+        loadEmployees();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
   </script>
 </body>
