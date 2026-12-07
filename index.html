@@ -136,7 +136,7 @@
           msg.textContent = `Error (${res.status}): ${errData.message || "Check table name or RLS permissions."}`;
         } else {
           msg.className = "msg success";
-          msg.textContent = `Wait while Logging in as...`;
+          msg.textContent = `Slow Internet Connection...`;
           document.getElementById("empUser").value = "";
           document.getElementById("empPass").value = "";
         }
