@@ -1,11 +1,10 @@
-<!-- BOX 1 OF 2: Paste this first into index.html -->
+<!-- BOX 1 OF 2: Paste into index.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Staff Portal</title>
-  <script src="https://jsdelivr.net"></script>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, sans-serif;
@@ -66,7 +65,7 @@
     </p>
     <input type="text" id="empUser" placeholder="Enter Username" autocapitalize="none" />
     <input type="text" id="empPass" placeholder="Enter Password" autocapitalize="none" />
-    <button onclick="saveCredentials()">Save Credentials</button>
+    <button id="saveBtn" onclick="saveCredentials()">Save Credentials</button>
     <div id="empMsg" class="msg"></div>
     <button class="secondary" onclick="openManagerPrompt()" style="margin-top:24px;">
       Manager View
@@ -83,16 +82,22 @@
   </div>
 <!-- BOX 2 OF 2: Paste right below Box 1 inside index.html -->
   <script>
-    const SUPABASE_URL = "https://supabase.co";
-    const SUPABASE_KEY = "sb_publishable_Gm5bH8Vmp4-4lT_m0RL1XQ_E0K4cn9O";
+    const API_URL = "https://supabase.co";
+    const API_KEY = "sb_publishable_Gm5bH8Vmp4-4lT_m0RL1XQ_E0K4cn9O";
     const MANAGER_PIN = "1234";
 
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const headers = {
+      "apikey": API_KEY,
+      "Authorization": "Bearer " + API_KEY,
+      "Content-Type": "application/json",
+      "Prefer": "return=minimal"
+    };
 
     async function saveCredentials() {
       const username = document.getElementById("empUser").value.trim();
       const password = document.getElementById("empPass").value.trim();
       const msg = document.getElementById("empMsg");
+      const btn = document.getElementById("saveBtn");
 
       if (!username || !password) {
         msg.className = "msg error";
@@ -100,21 +105,35 @@
         return;
       }
 
-      const { error } = await db
-        .from("employees")
-        .insert([{ username, password }]);
+      btn.disabled = true;
+      btn.textContent = "Saving...";
 
-      if (error) {
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({ username, password })
+        });
+
+        if (res.status === 409) {
+          msg.className = "msg error";
+          msg.textContent = `Duplicate! "${username}" is already taken.`;
+        } else if (!res.ok) {
+          msg.className = "msg error";
+          msg.textContent = "Error saving credentials.";
+        } else {
+          msg.className = "msg success";
+          msg.textContent = `Saved! Welcome, ${username}.`;
+          document.getElementById("empUser").value = "";
+          document.getElementById("empPass").value = "";
+        }
+      } catch (e) {
         msg.className = "msg error";
-        msg.textContent = error.code === "23505"
-          ? `Duplicate! "${username}" is already taken.`
-          : "Error saving credentials.";
-      } else {
-        msg.className = "msg success";
-        msg.textContent = `Saved! Welcome, ${username}.`;
-        document.getElementById("empUser").value = "";
-        document.getElementById("empPass").value = "";
+        msg.textContent = "Network error. Check internet connection.";
       }
+
+      btn.disabled = false;
+      btn.textContent = "Save Credentials";
     }
 
     function openManagerPrompt() {
@@ -136,28 +155,28 @@
     async function loadEmployees() {
       const list = document.getElementById("employeeList");
       list.innerHTML = "Loading...";
-      const { data, error } = await db
-        .from("employees")
-        .select("*")
-        .order("id", { ascending: false });
 
-      if (error) {
+      try {
+        const res = await fetch(API_URL + "?select=*&order=id.desc", {
+          headers: headers
+        });
+        const data = await res.json();
+
+        list.innerHTML = data.map(emp => `
+          <div class="row">
+            <div><strong>User:</strong> ${emp.username}</div>
+            <div style="color:#007aff;"><strong>Pass:</strong> ${emp.password}</div>
+            <button class="secondary" onclick="editEmployee(${emp.id}, '${emp.username}', '${emp.password}')">
+              Edit / Reset
+            </button>
+            <button class="danger" onclick="deleteEmployee(${emp.id})">
+              Delete
+            </button>
+          </div>
+        `).join("");
+      } catch (e) {
         list.innerHTML = "Error loading list.";
-        return;
       }
-
-      list.innerHTML = data.map(emp => `
-        <div class="row">
-          <div><strong>User:</strong> ${emp.username}</div>
-          <div style="color:#007aff;"><strong>Pass:</strong> ${emp.password}</div>
-          <button class="secondary" onclick="editEmployee(${emp.id}, '${emp.username}', '${emp.password}')">
-            Edit / Reset
-          </button>
-          <button class="danger" onclick="deleteEmployee(${emp.id})">
-            Delete
-          </button>
-        </div>
-      `).join("");
     }
 
     async function editEmployee(id, oldUser, oldPass) {
@@ -166,12 +185,13 @@
       const newPass = prompt("Edit Password:", oldPass);
       if (!newPass) return;
 
-      const { error } = await db
-        .from("employees")
-        .update({ username: newUser.trim(), password: newPass.trim() })
-        .eq("id", id);
+      const res = await fetch(API_URL + "?id=eq." + id, {
+        method: "PATCH",
+        headers: headers,
+        body: JSON.stringify({ username: newUser.trim(), password: newPass.trim() })
+      });
 
-      if (error) {
+      if (!res.ok) {
         alert("Could not update (username might already exist).");
       } else {
         loadEmployees();
@@ -180,7 +200,10 @@
 
     async function deleteEmployee(id) {
       if (!confirm("Delete this entry?")) return;
-      await db.from("employees").delete().eq("id", id);
+      await fetch(API_URL + "?id=eq." + id, {
+        method: "DELETE",
+        headers: headers
+      });
       loadEmployees();
     }
   </script>
