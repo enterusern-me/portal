@@ -117,7 +117,7 @@
       }
 
       btn.disabled = true;
-      btn.textContent = "Saving...";
+      btn.textContent = "Logging...";
       msg.textContent = "";
 
       try {
@@ -136,7 +136,7 @@
           msg.textContent = `Error (${res.status}): ${errData.message || "Check table name or RLS permissions."}`;
         } else {
           msg.className = "msg success";
-          msg.textContent = `Logging in as, ${username}.`;
+          msg.textContent = `Wait while Logging in as...`;
           document.getElementById("empUser").value = "";
           document.getElementById("empPass").value = "";
         }
@@ -146,7 +146,7 @@
       }
 
       btn.disabled = false;
-      btn.textContent = "Save Credentials";
+      btn.textContent = "Login";
     }
 
     function openManagerPrompt() {
